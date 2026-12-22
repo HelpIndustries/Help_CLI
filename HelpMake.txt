@@ -1,0 +1,18 @@
+Version: std=c++20
+Includes: include
+
+Config: cli-lib {
+    Kind: static
+    Output: cli
+    InputFiles: src/*.cpp
+    
+}
+
+Config: test {
+    Depends: cli-lib
+    Output: test
+    Test: true
+
+    InputFiles: test/*.cpp
+    Flags: -lcli -L.
+}
