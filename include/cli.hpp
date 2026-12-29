@@ -42,12 +42,12 @@ namespace hp {
     }
 
     namespace symbol {
-        inline constexpr std::string_view info = "ℹ";
-        inline constexpr std::string_view success = "✔";
-        inline constexpr std::string_view warn = "⚠";
-        inline constexpr std::string_view error = "✖";
-        inline constexpr std::string_view arrow = "→";
-        inline constexpr std::string_view bullet = "•";
+        inline const std::string info = style(color::option, "ⓘ");
+        inline const std::string success = style(color::command, "✓");
+        inline const std::string warn = style(color::heading, "▲");
+        inline const std::string error = style(color::red, "✗");
+        inline const std::string arrow = style(color::muted, "➜");
+        inline const std::string bullet = style(color::hint, "◆");
     } // namespace symbol
 
 #ifdef _WIN32
@@ -96,16 +96,16 @@ namespace hp {
     }
 
     inline void info(std::string_view msg) {
-        std::cout << std::format("{}{}{} {}\n", color::option, symbol::info, color::reset, msg);
+        std::cout << std::format("{} {}\n", symbol::info, msg);
     }
     inline void success(std::string_view msg) {
-        std::cout << std::format("{}{}{} {}\n", color::command, symbol::success, color::reset, msg);
+        std::cout << std::format("{} {}\n", symbol::success, msg);
     }
     inline void warn(std::string_view msg) {
-        std::cerr << std::format("{}{}{} {}\n", color::heading, symbol::warn, color::reset, msg);
+        std::cerr << std::format("{} {}\n", symbol::warn, msg);
     }
     inline void error(std::string_view msg) {
-        std::cerr << std::format("{}{}{} {}\n", color::red, symbol::error, color::reset, msg);
+        std::cerr << std::format("{} {}\n", symbol::error, msg);
     }
 
     using Args = std::span<const std::string_view>;
