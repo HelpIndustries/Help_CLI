@@ -1,7 +1,7 @@
 #include "cli.hpp"
 
 int main(int argc, char **argv) {
-    hp::Cli cli("demo", "a small example", true);
+    hp::Cli cli({.name = "demo", .description = "a small example", .version = "3.0.0", .enable_help = true});
     cli.set_version("1.2.0");
     cli.add_info("author", "Help_Industries");
     cli.add_info("license", "MIT");

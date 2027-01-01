@@ -145,6 +145,16 @@ namespace hp {
             Handler handler;
         };
 
+        struct Config {
+            std::string name;
+            std::string description;
+            std::string version;
+            std::string footer;
+            std::string program_name;
+            bool enable_help = false;
+        };
+        Config config;
+
         std::vector<Entry> entries;
         using Pair = std::pair<std::string, std::string>;
 
@@ -157,19 +167,11 @@ namespace hp {
         std::vector<Pair> examples;
         std::vector<Pair> details;
 
-        std::string name;
-        std::string description;
-        std::string version;
-        std::string program_name;
-        std::string footer;
-
         Handler on_empty;
         Handler on_unknown;
 
-        bool enable_help = false;
-
         [[nodiscard]] std::string_view display_name() const {
-            return !name.empty() ? std::string_view(name) : std::string_view(program_name);
+            return !config.name.empty() ? std::string_view(config.name) : std::string_view(config.program_name);
         }
 
         [[nodiscard]] const Entry *find(std::string_view arg) const {
@@ -187,9 +189,9 @@ namespace hp {
                         return candidate;
                 }
             }
-            if (enable_help && is_typo(arg, "--help"))
+            if (config.enable_help && is_typo(arg, "--help"))
                 return "--help";
-            if (!version.empty() && is_typo(arg, "--version"))
+            if (!config.version.empty() && is_typo(arg, "--version"))
                 return "--version";
             return {};
         }
@@ -233,9 +235,9 @@ namespace hp {
         }
 
         void print_header() const {
-            const std::string tag = version.empty() ? std::string{} : std::format("v{}", version);
+            const std::string tag = config.version.empty() ? std::string{} : std::format("v{}", config.version);
             const std::size_t top = text_width(display_name()) + (tag.empty() ? 0 : text_width(tag) + 2);
-            const std::size_t inner = std::max({std::size_t{56}, top + 4, text_width(description) + 4});
+            const std::size_t inner = std::max({std::size_t{56}, top + 4, text_width(config.description) + 4});
 
             std::string line;
             for (std::size_t i = 0; i < inner; ++i)
@@ -250,8 +252,8 @@ namespace hp {
                 heading += std::format("  {}", style(color::muted, tag));
             print_line(heading, top);
 
-            if (!description.empty())
-                print_line(style(color::text, description), text_width(description));
+            if (!config.description.empty())
+                print_line(style(color::text, config.description), text_width(config.description));
             std::cout << style(color::border, std::format("╰{}╯", line)) << '\n';
         }
 
@@ -275,8 +277,8 @@ namespace hp {
         }
 
         void print_footer() const {
-            std::string text = footer;
-            if (text.empty() && enable_help)
+            std::string text = config.footer;
+            if (text.empty() && config.enable_help)
                 text = std::format("Run '{} help <command>' for details.", display_name());
             if (text.empty())
                 return;
@@ -295,27 +297,24 @@ namespace hp {
         Cli() {
             console_ready();
         }
-        Cli(std::same_as<bool> auto help) : enable_help(help) {
-            console_ready();
-        }
-        Cli(std::string app_name, std::string app_description = {}, bool help = false) : name(std::move(app_name)), description(std::move(app_description)), enable_help(help) {
+        Cli(Config config) : config{config} {
             console_ready();
         }
 
         void set_name(std::string app_name) {
-            name = std::move(app_name);
+            config.name = std::move(app_name);
         }
 
         void set_description(std::string app_description) {
-            description = std::move(app_description);
+            config.description = std::move(app_description);
         }
 
         void set_version(std::string app_version) {
-            version = std::move(app_version);
+            config.version = std::move(app_version);
         }
 
         void set_footer(std::string text) {
-            footer = std::move(text);
+            config.footer = std::move(text);
         }
 
         void add_info(std::string key, std::string value) {
@@ -369,11 +368,11 @@ namespace hp {
                 (is_option ? options : commands).push_back(make_row(entry.names, entry.value_hint, entry.description));
             }
 
-            if (enable_help && !find("help"))
+            if (config.enable_help && !find("help"))
                 commands.push_back(make_row({"help"}, {}, "Show help for a command"));
-            if (enable_help && !find("-h") && !find("--help"))
+            if (config.enable_help && !find("-h") && !find("--help"))
                 options.push_back(make_row({"-h", "--help"}, {}, "Show this help message"));
-            if (!version.empty() && !find("-v") && !find("--version"))
+            if (!config.version.empty() && !find("-v") && !find("--version"))
                 options.push_back(make_row({"-v", "--version"}, {}, "Show version information"));
 
             const std::size_t width = column_width({&commands, &options});
@@ -424,7 +423,7 @@ namespace hp {
             if (all.empty()) {
                 if (on_empty)
                     return on_empty(all);
-                if (enable_help)
+                if (config.enable_help)
                     print_help();
                 return 1;
             }
@@ -432,7 +431,7 @@ namespace hp {
             const std::string_view first = all[0];
             if (const Entry *entry = find(first)) {
                 const bool wants_help = all.size() > 1 && (all[1] == "-h" || all[1] == "--help");
-                if (enable_help && wants_help && print_command_help(first))
+                if (config.enable_help && wants_help && print_command_help(first))
                     return 0;
                 return entry->handler(all.subspan(1));
             }
@@ -445,11 +444,11 @@ namespace hp {
                 }
             }
 
-            if (enable_help && (first == "-h" || first == "--help")) {
+            if (config.enable_help && (first == "-h" || first == "--help")) {
                 print_help();
                 return 0;
             }
-            if (enable_help && first == "help") {
+            if (config.enable_help && first == "help") {
                 if (all.size() == 1) {
                     print_help();
                     return 0;
@@ -459,7 +458,7 @@ namespace hp {
                 error(std::format("no help for '{}'", all[1]));
                 return 1;
             }
-            if (!version.empty() && (first == "-v" || first == "--version")) {
+            if (!config.version.empty() && (first == "-v" || first == "--version")) {
                 print_version();
                 return 0;
             }
@@ -470,7 +469,7 @@ namespace hp {
             error(std::format("unknown argument '{}'", first));
             if (const std::string hint = suggest(first); !hint.empty())
                 std::cerr << std::format("  {} did you mean {}{}{}?\n", symbol::arrow, color::command, hint, color::reset);
-            else if (enable_help)
+            else if (config.enable_help)
                 std::cerr << std::format("  {} run {} --help\n", symbol::arrow, display_name());
             return 1;
         }
@@ -480,7 +479,7 @@ namespace hp {
                 return run(Args{});
 
             std::vector<std::string> utf8(argv, argv + argc);
-            program_name = utf8.front();
+            config.program_name = utf8.front();
             const std::vector<std::string_view> all(utf8.begin() + 1, utf8.end());
             return run(Args(all));
         }
