@@ -297,7 +297,7 @@ namespace hp {
         Cli() {
             console_ready();
         }
-        Cli(Config config) : config{config} {
+        explicit Cli(Config config) : config{config} {
             console_ready();
         }
 
